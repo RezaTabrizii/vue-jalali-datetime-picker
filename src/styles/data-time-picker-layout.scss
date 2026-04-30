@@ -1,16 +1,76 @@
-.date-time-picker {
+/* --- CSS Custom Properties --- */
+.date-time-picker,
+.date-time-picker-wrapper {
+  // Spacing
+  --dtp-padding-sm: 6px 12px;
+  --dtp-padding-md: 8px 16px;
+  --dtp-padding-lg: 16px;
+  --dtp-radius: 4px;
+  --dtp-transition: 0.2s;
+  
+  // Z-index layers
+  --dtp-z-overlay: 1500000;
+  --dtp-z-modal: 1500001;
+  --dtp-z-dropdown: 1500002;
+}
+
+/* --- SHARED BASE STYLES --- */
+%base-wrapper {
   direction: rtl;
   position: relative;
   width: 100%;
   font-family: inherit;
   color: var(--dtp-text-primary);
   line-height: 1.6;
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Fira Sans",
-    "Droid Sans", "Helvetica Neue", sans-serif;
+}
 
-  .day-btn {
-    color: var(--dtp-text-primary);
+%icon-button {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--dtpi-text);
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  svg {
+    color: var(--dtpi-text);
   }
+
+  &:hover {
+    color: var(--dtp-primary);
+  }
+}
+
+%custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--dtp-primary) transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--dtp-primary);
+    border-radius: var(--dtp-radius);
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar:horizontal {
+    height: 4px;
+  }
+}
+
+/* --- MAIN COMPONENT (Input Field) --- */
+.date-time-picker {
+  @extend %base-wrapper;
 
   .picker-label {
     display: block;
@@ -26,7 +86,7 @@
 
     .picker-input {
       width: 100%;
-      padding: 12px 40px 12px 40px; // extra padding for icons
+      padding: 12px 40px;
       border: 1px solid var(--dtpi-border);
       border-radius: var(--dtpi-border-radius);
       font-size: 14px;
@@ -44,55 +104,24 @@
       }
     }
 
-    /* Clear button (left side) */
     .clear-btn {
-      position: absolute;
+      @extend %icon-button;
       left: 8px;
-      top: 50%;
-      transform: translateY(-50%);
-      background: none;
-      border: none;
-      cursor: pointer;
-      color: var(--dtpi-text);
-      padding: 4px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-
-      svg {
-        color: var(--dtpi-text);
-      }
-
-      &:hover {
-        color: var(--dtp-primary);
-      }
     }
 
-    /* Calendar button (right side) */
     .calendar-btn {
-      position: absolute;
+      @extend %icon-button;
       right: 8px;
-      top: 50%;
-      transform: translateY(-50%);
-      background: none;
-      border: none;
-      cursor: pointer;
-      color: var(--dtpi-text);
-      padding: 4px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-
-      svg {
-        color: var(--dtpi-text);
-      }
-
-      &:hover {
-        color: var(--dtp-primary);
-      }
     }
   }
+}
 
+/* --- TELEPORTED MODALS --- */
+.date-time-picker-wrapper {
+  @extend %base-wrapper;
+  z-index: var(--dtp-z-overlay);
+
+  /* Modal Overlay */
   .modal-overlay {
     position: fixed;
     top: 0;
@@ -103,9 +132,9 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    z-index: 1000;
     will-change: opacity;
     backface-visibility: hidden;
+    z-index: var(--dtp-z-overlay);
   }
 
   .modal-container {
@@ -114,7 +143,7 @@
     align-items: center;
     height: 100%;
     width: 100%;
-    padding: 16px;
+    padding: 8px;
   }
 
   .modal-content {
@@ -130,8 +159,10 @@
     will-change: transform;
     backface-visibility: hidden;
     transform-origin: center center;
+    z-index: var(--dtp-z-modal);
   }
 
+  /* Month/Year Picker */
   .month-year-picker {
     background-color: var(--dtp-background);
     border-radius: 8px;
@@ -141,41 +172,40 @@
     will-change: transform;
     backface-visibility: hidden;
     transform-origin: center center;
+    z-index: var(--dtp-z-modal);
 
     .month-year-picker-body {
-      padding: 16px;
+      padding: var(--dtp-padding-lg);
     }
 
     .year-selector {
       display: flex;
       justify-content: center;
       align-items: center;
-      margin-bottom: 16px;
+      margin-bottom: var(--dtp-padding-lg);
 
       .year-input {
         width: 80px;
-        padding: 6px 0;
+        padding: var(--dtp-padding-sm);
         text-align: center;
         font-size: 18px;
         font-weight: 600;
-
         background: rgba(0, 0, 0, 0.05);
         border: none;
         outline: none;
         border-radius: 6px;
-
-        transition: background 0.2s ease;
+        transition: background var(--dtp-transition) ease;
         -moz-appearance: textfield;
-      }
 
-      .year-input:focus {
-        background: rgba(0, 120, 255, 0.12);
-      }
+        &:focus {
+          background: rgba(0, 120, 255, 0.12);
+        }
 
-      .year-input::-webkit-outer-spin-button,
-      .year-input::-webkit-inner-spin-button {
-        -webkit-appearance: none;
-        margin: 0;
+        &::-webkit-outer-spin-button,
+        &::-webkit-inner-spin-button {
+          -webkit-appearance: none;
+          margin: 0;
+        }
       }
 
       .year-nav-btn {
@@ -206,43 +236,38 @@
       .month-btn {
         padding: 8px;
         border: 1px solid var(--dtp-border);
-        border-radius: 4px;
+        border-radius: var(--dtp-radius);
         background: none;
         cursor: pointer;
-        transition: all 0.2s;
-        color: var(--dtp-text-primary) !important;
+        transition: all var(--dtp-transition);
+        color: var(--dtp-text-primary);
 
         &:hover {
           background-color: var(--dtp-primary);
           border-color: var(--dtp-primary);
-          color: var(--dtp-text-secondary) !important;
+          color: var(--dtp-text-secondary);
         }
 
         &.in-range {
           background-color: var(--dtp-primary-light);
-          color: var(--dtp-text-secondary) !important;
+          color: var(--dtp-text-secondary);
         }
 
         &.selected {
           background-color: var(--dtp-primary);
-          color: var(--dtp-text-secondary) !important;
+          color: var(--dtp-text-secondary);
           border-color: var(--dtp-primary);
         }
       }
     }
   }
 
-  .calendar-container,
-  .time-picker-container {
-    display: flex;
-    flex-direction: column;
-  }
-
+  /* Calendar & Time Picker Headers */
   .calendar-header,
   .time-picker-header {
     background-color: var(--dtp-primary);
     color: white;
-    padding: 16px;
+    padding: var(--dtp-padding-lg);
     text-align: center;
   }
 
@@ -256,8 +281,8 @@
   .header-month-year {
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    padding: 8px 0;
+    align-items: baseline;
+    padding: 8px 0 0 0;
 
     .nav-btn,
     .month-year-btn {
@@ -286,9 +311,10 @@
     }
   }
 
+  /* Calendar & Time Picker Bodies */
   .calendar-body,
   .time-picker-body {
-    padding: 16px;
+    padding: var(--dtp-padding-lg);
   }
 
   .calendar-weekdays {
@@ -326,7 +352,7 @@
         border-radius: 50%;
         cursor: pointer;
         font-weight: bold;
-        transition: all 0.2s;
+        transition: all var(--dtp-transition);
         color: var(--dtp-text-primary);
 
         &:hover {
@@ -335,7 +361,7 @@
 
         &.in-range {
           background-color: var(--dtp-primary-light);
-          color: var(--dtp-text-secondary) !important;
+          color: var(--dtp-text-secondary);
         }
 
         &.selected {
@@ -346,54 +372,21 @@
     }
   }
 
+  /* Calendar & Time Picker Footers */
   .calendar-footer,
   .time-picker-footer {
     display: flex;
     justify-content: space-between;
-    padding: 8px 16px;
+    padding: var(--dtp-padding-md);
     border-top: 1px solid var(--dtp-border);
     gap: 8px;
-
-    .footer-btn {
-      padding: 8px 16px;
-      border-radius: 4px;
-      border: none;
-      cursor: pointer;
-      font-size: 14px;
-      transition: background-color 0.2s;
-      background-color: var(--dtp-primary);
-      color: var(--dtp-text-secondary);
-
-      &:hover:not(:disabled) {
-        background-color: var(--dtp-primary-active);
-      }
-
-      &:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
-      }
-    }
   }
 
-  .select-options li {
-    padding: 0.5rem;
-    cursor: pointer;
-  }
-
-  .select-options li:hover {
-    background: var(--dtp-primary) !important;
-    color: var(--dtp-primary) !important;
-  }
-
+  /* Time Selectors */
   .time-selectors {
     display: flex;
-    gap: 16px;
+    gap: var(--dtp-padding-lg);
     justify-content: center;
-
-    // @media (max-width: 480px) {
-    //   flex-direction: column;
-    //   gap: 12px;
-    // }
 
     .time-selector {
       display: flex;
@@ -430,7 +423,7 @@
           transform: translateY(-50%);
           pointer-events: none;
           color: var(--dtp-text-primary);
-          transition: transform 0.2s ease;
+          transition: transform var(--dtp-transition) ease;
           display: flex;
 
           &.open {
@@ -451,33 +444,18 @@
           list-style: none;
           margin: 0;
           padding: 0;
-          z-index: 1500000 !important;
-          scrollbar-width: thin;
-          scrollbar-color: var(--dtp-primary) transparent;
-
-          &::-webkit-scrollbar {
-            width: 6px;
-          }
-          &::-webkit-scrollbar-thumb {
-            background-color: rgba(var(--dtp-primary), 0.9);
-            border-radius: 4px;
-          }
-          &::-webkit-scrollbar-track {
-            background: transparent;
-          }
-          &::-webkit-scrollbar:horizontal {
-            height: 4px;
-          }
+          z-index: var(--dtp-z-dropdown);
+          @extend %custom-scrollbar;
 
           li {
             padding: 1px 16px;
             font-size: 16px;
             color: var(--dtp-text-primary);
-            transition: background 0.2s ease;
+            transition: background var(--dtp-transition) ease;
 
             &:hover {
               background: var(--dtp-primary);
-              color: #fff;
+              color: var(--dtp-text-secondary);
             }
           }
         }
@@ -494,59 +472,61 @@
     color: var(--dtp-text-primary);
   }
 
+  /* --- RESPONSIVE DESIGN --- */
   @media (max-width: 400px) {
     .header-date-display {
       font-size: 22px !important;
     }
 
-    .month-year-btn {
+    .header-month-year .month-year-btn {
       font-size: 14px !important;
     }
 
     .calendar-weekdays {
-      font-size: 13px !important;
+      font-size: 14px !important;
     }
 
     .calendar-days-container {
       min-height: 160px !important;
-    }
 
-    .day-btn {
-      width: 25px !important;
-      height: 25px !important;
-      font-size: 11px !important;
+      .day-btn {
+        width: 26px !important;
+        height: 26px !important;
+        font-size: 12px !important;
+      }
     }
 
     .calendar-footer,
     .time-picker-footer {
-      padding: 6px 12px !important;
-    }
+      padding: var(--dtp-padding-sm) !important;
 
-    .footer-btn {
-      padding: 6px 12px !important;
-      font-size: 12px !important;
+      .footer-btn {
+        padding: var(--dtp-padding-sm) !important;
+        font-size: 14px !important;
+      }
     }
   }
 
   @media (max-width: 320px) {
     .calendar-days-container {
       min-height: 130px !important;
-    }
 
-    .day-btn {
-      width: 20px !important;
-      height: 20px !important;
+      .day-btn {
+        width: 23px !important;
+        height: 23px !important;
+      }
     }
   }
 
   @media (max-width: 280px) {
     .calendar-days-container {
       min-height: 100px !important;
-    }
 
-    .day-btn {
-      width: 15px !important;
-      height: 15px !important;
+      .day-btn {
+        width: 15px !important;
+        height: 15px !important;
+        font-size: 11px !important;
+      }
     }
   }
 }

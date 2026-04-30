@@ -1,5 +1,7 @@
 /* --- THEME VARIABLES --- */
-.date-time-picker {
+.date-time-picker,
+.date-time-picker-wrapper {
+  /* Primary color (HSL components for dynamic manipulation) */
   --dtp-primary-h: 210;
   --dtp-primary-s: 79%;
   --dtp-primary-l: 46%;
@@ -9,16 +11,18 @@
   --dtp-primary-active: hsl(var(--dtp-primary-h), var(--dtp-primary-s), calc(var(--dtp-primary-l) - 10%));
   --dtp-primary-light: hsl(var(--dtp-primary-h), calc(var(--dtp-primary-s) - 30%), calc(var(--dtp-primary-l) + 20%));
 
+  /* Text colors */
   --dtp-text-primary: rgba(0, 0, 0, 0.87);
   --dtp-text-secondary: #ffffff;
 
+  /* Surface colors */
   --dtp-border: rgba(0, 0, 0, 0.12);
   --dtp-background: #ffffff;
-  // --dtp-surface: #f5f5f5;
 
+  /* Modal overlay */
   --dtp-modal-overlay: rgba(0, 0, 0, 0.5);
 
-  /* Input variables */
+  /* Input-specific variables */
   --dtpi-text: rgba(0, 0, 0, 0.87);
   --dtpi-background: #ffffff;
   --dtpi-border: rgba(0, 0, 0, 0.12);
@@ -28,46 +32,53 @@
 }
 
 /* --- REUSABLE ELEMENTS --- */
-.date-time-picker .day-btn {
-  color: var(--dtp-text-primary);
-}
+.date-time-picker-wrapper {
+  .day-btn {
+    color: var(--dtp-text-primary);
+  }
 
-.date-time-picker .footer-btn {
-  padding: 8px 16px;
-  border-radius: 4px;
-  border: none;
-  cursor: pointer;
-  font-size: 14px;
-  transition: background-color 0.2s;
-  background-color: var(--dtp-primary);
-  color: var(--dtp-text-secondary);
-}
+  .footer-btn {
+    padding: 8px 16px;
+    border-radius: 4px;
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+    transition: background-color 0.2s;
+    background-color: var(--dtp-primary);
+    color: var(--dtp-text-secondary);
 
-.date-time-picker .footer-btn:hover:not(:disabled) {
-  background-color: var(--dtp-primary-active);
-}
+    &:hover:not(:disabled) {
+      background-color: var(--dtp-primary-active);
+    }
 
-.date-time-picker .footer-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
 }
 
 /* --- TRANSITIONS --- */
+%slide-transition {
+  transition: transform 0.3s ease, opacity 0.3s ease;
+  position: absolute;
+  width: 100%;
+}
+
 .slide-left-enter-active,
 .slide-left-leave-active,
 .slide-right-enter-active,
 .slide-right-leave-active,
 .slide-up-enter-active,
 .slide-up-leave-active {
-  transition: transform 0.3s ease, opacity 0.3s ease;
-  position: absolute;
-  width: 100%;
+  @extend %slide-transition;
 }
 
 .slide-left-enter-from {
   transform: translateX(100%);
   opacity: 0;
 }
+
 .slide-left-leave-to {
   transform: translateX(-100%);
   opacity: 0;
@@ -77,6 +88,7 @@
   transform: translateX(-100%);
   opacity: 0;
 }
+
 .slide-right-leave-to {
   transform: translateX(100%);
   opacity: 0;
@@ -86,6 +98,7 @@
   transform: translateY(100%);
   opacity: 0;
 }
+
 .slide-up-leave-to {
   transform: translateY(-100%);
   opacity: 0;

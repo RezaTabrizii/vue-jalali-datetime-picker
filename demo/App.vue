@@ -26,19 +26,20 @@ watchEffect(() => {
     <div style="display: flex; flex-direction: column; gap: 24px">
       <JalaliDateTimePicker v-model:date="selectedDate" label="انتخاب تاریخ" />
 
-      <JalaliDateTimePicker v-model:date="selectedDateAndTime" label="انتخاب تاریخ و زمان" enable-time />
+      <JalaliDateTimePicker v-model:date="selectedDateAndTime" label="انتخاب تاریخ و زمان" enable-time teleport-to="body" />
 
       <JalaliMultipleDatePicker
         v-model:dates="selectedManyDates"
         label="انتخاب چندین تاریخ"
         type="multiple"
-      ></JalaliMultipleDatePicker>
+      />
 
       <JalaliMultipleDatePicker
         v-model:dates="selectedPeriodOfDates"
         label="انتخاب بازه ای از تاریخ ها"
         type="range"
-      ></JalaliMultipleDatePicker>
+        teleport-to="body"
+      /> 
 
       <JalaliDateTimePicker
         v-model:date="selectedDate2"

@@ -4,7 +4,7 @@ A powerful, simple, and customizable **Jalali date and time picker** for Vue.js 
 
 Enhance your Vue.js or Nuxt application with this **Vue Jalali date picker** for a robust and localized date selection experience, perfect for Persian (Farsi) users or applications requiring **Jalali calendar** support.
 
-[![NPM Package](https://img.shields.io/badge/npm-v1.1.2-blue)](https://www.npmjs.com/package/vue-jalali-datetime-picker)
+[![NPM Package](https://img.shields.io/badge/npm-v1.2.0-blue)](https://www.npmjs.com/package/vue-jalali-datetime-picker)
 
 ## Features
 
@@ -15,6 +15,7 @@ Enhance your Vue.js or Nuxt application with this **Vue Jalali date picker** for
 - **Customizable Themes**: Customize colors via HSL or specific color values.
 - **Custom Input Support**: Use custom input fields via Vue slots.
 - **Jalali Calendar Support**: Tailored for Persian users with full Jalali date support.
+- **Teleport Support**: Render modals outside the component hierarchy to avoid stacking context issues.
 - **Nuxt Compatibility**: Fully compatible with Nuxt for server-side rendering and static site generation.
 
 ## Installation
@@ -166,6 +167,35 @@ const selectedPeriodOfDates = ref<Date[]>([]);
   <JalaliMultipleDatePicker v-model:dates="selectedPeriodOfDates" label="انتخاب بازه ای از تاریخ ها" type="range" />
 </template>
 ```
+
+### Example 6: Using Teleport for Modal Rendering
+
+The `teleportTo` prop allows you to render the calendar modal outside the component's DOM hierarchy, solving z-index and stacking context issues in complex layouts.
+
+```vue
+<script setup lang="ts">
+import { ref } from "vue";
+import { JalaliDateTimePicker } from "vue-jalali-datetime-picker";
+
+const selectedDate = ref<Date | null>(null);
+</script>
+
+<template>
+  <!-- Teleport to body (recommended for most cases) -->
+  <JalaliDateTimePicker v-model:date="selectedDate" label="انتخاب تاریخ" teleport-to="body" />
+
+  <!-- Teleport to a custom element -->
+  <JalaliDateTimePicker v-model:date="selectedDate" label="انتخاب تاریخ" teleport-to="#modal-container" />
+
+  <!-- Without teleport (default behavior) -->
+  <JalaliDateTimePicker v-model:date="selectedDate" label="انتخاب تاریخ" />
+</template>
+```
+
+**When to use `teleportTo`:**
+- When the picker is inside elements with `overflow: hidden` or `position: relative`
+- When you need the modal to appear above other overlays or fixed elements
+- When experiencing z-index conflicts in production environments
 
 ### Customizing Colors
 

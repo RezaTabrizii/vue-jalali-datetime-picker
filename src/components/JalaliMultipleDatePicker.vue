@@ -14,7 +14,10 @@ const props = defineProps<{
   type: "multiple" | "range";
   format?: "date" | "datetime";
   theme?: JalaliDateTimePickerTheme;
+  teleportTo?: string
 }>();
+
+const shouldTeleport = computed(() => !!props.teleportTo);
 
 const cssVars = computed(() => {
   const t = props.theme || {};
@@ -365,21 +368,130 @@ watch(showCalender, () => {
     </div>
 
     <!-- Main Calendar Dialog -->
-    <transition name="fade">
-      <div v-if="showCalender" class="modal-overlay">
-        <div class="modal-container" @click.self="showCalender = false">
-          <div class="modal-content">
-            <!-- Calendar -->
-            <div class="calendar-container">
-              <!-- Header -->
-              <div class="calendar-header">
-                <div class="header-date-display truncate-multiple-dates">
-                  {{ formattedHeaderDate || "-" }}
-                </div>
+    <teleport :to="teleportTo || 'body'" :disabled="!shouldTeleport">
+      <transition name="fade">
+        <div v-if="showCalender" dir="rtl" class="date-time-picker-wrapper" :style="cssVars">
+          <div class="modal-overlay">
+            <div class="modal-container" @click.self="showCalender = false">
+              <div class="modal-content">
+                <!-- Calendar -->
+                <div class="calendar-container">
+                  <!-- Header -->
+                  <div class="calendar-header">
+                    <div class="header-date-display truncate-multiple-dates">
+                      {{ formattedHeaderDate || "-" }}
+                    </div>
 
-                <div class="header-month-year">
-                  <button type="button" class="nav-btn" @click.stop.prevent="goToPreviousMonth">
-                    <!-- right arrow -->
+                    <div class="header-month-year">
+                      <button type="button" class="nav-btn" @click.stop.prevent="goToPreviousMonth">
+                        <!-- right arrow -->
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        >
+                          <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                      </button>
+
+                      <button type="button" class="month-year-btn" @click.stop.prevent="showMonthYearPicker = true">
+                        {{ persianMonths[currentMonthAndYear.month - 1] }}
+                        {{ currentMonthAndYear.year }}
+                      </button>
+
+                      <button type="button" class="nav-btn" @click.stop.prevent="goToNextMonth">
+                        <!-- left arrow -->
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        >
+                          <polyline points="15 18 9 12 15 6"></polyline>
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Body -->
+                  <div class="calendar-body">
+                    <div class="calendar-weekdays">
+                      <span v-for="day in persianWeekDays" :key="day">{{ day }}</span>
+                    </div>
+
+                    <div class="calendar-days-container">
+                      <transition :name="`slide-${transitionDirection}`" mode="out-in">
+                        <div :key="`${currentMonthAndYear.year}-${currentMonthAndYear.month}`" class="calendar-days">
+                          <!-- Empty placeholders -->
+                          <span
+                            v-for="n in getPersianWeekdayIndex(calenderData.dayInfo[0].weekday)"
+                            :key="`empty-${n}`"
+                            class="empty-day"
+                          ></span>
+
+                          <!-- Day buttons -->
+                          <button
+                            type="button"
+                            v-for="dayInfo in calenderData.dayInfo"
+                            :key="dayInfo.day"
+                            class="day-btn"
+                            :class="{
+                              selected: selectedJalaliDates.some(
+                                (d:any) =>
+                                  d.day === dayInfo.day && d.month === calenderData.month && d.year === calenderData.year
+                              ),
+                              'in-range': isDateInRange({
+                                day: dayInfo.day,
+                                month: calenderData.month,
+                                year: calenderData.year,
+                              }),
+                            }"
+                            @click.stop.prevent="handleDateSelect(dayInfo.day, calenderData.month, calenderData.year)"
+                          >
+                            {{ dayInfo.day }}
+                          </button>
+                        </div>
+                      </transition>
+                    </div>
+                  </div>
+
+                  <!-- Footer -->
+                  <div class="calendar-footer">
+                    <button type="button" class="footer-btn now-btn" @click.stop.prevent="selectDateOfToday">اکنون</button>
+                    <button type="button" class="footer-btn confirm-btn" @click.stop.prevent="handleSubmit">تایید</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </transition>
+    </teleport>
+
+    <!-- Month & Year Picker Dialog -->
+    <teleport :to="teleportTo || 'body'" :disabled="!shouldTeleport">
+      <transition name="fade">
+        <div v-if="showMonthYearPicker" dir="rtl" class="date-time-picker-wrapper" :style="cssVars">
+          <div
+            class="modal-overlay"
+            style="background-color: transparent !important"
+            @click.self="showMonthYearPicker = false"
+          >
+            <div class="month-year-picker">
+              <div class="month-year-picker-body">
+                <div class="year-selector">
+                  <button type="button" class="year-nav-btn" @click.stop.prevent="currentMonthAndYear.year--">
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
                       width="16"
@@ -395,13 +507,9 @@ watch(showCalender, () => {
                     </svg>
                   </button>
 
-                  <button type="button" class="month-year-btn" @click.stop.prevent="showMonthYearPicker = true">
-                    {{ persianMonths[currentMonthAndYear.month - 1] }}
-                    {{ currentMonthAndYear.year }}
-                  </button>
+                  <input type="number" class="year-input" v-model.number="currentMonthAndYear.year" />
 
-                  <button type="button" class="nav-btn" @click.stop.prevent="goToNextMonth">
-                    <!-- left arrow -->
+                  <button type="button" class="year-nav-btn" @click.stop.prevent="currentMonthAndYear.year++">
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
                       width="16"
@@ -417,129 +525,31 @@ watch(showCalender, () => {
                     </svg>
                   </button>
                 </div>
-              </div>
 
-              <!-- Body -->
-              <div class="calendar-body">
-                <div class="calendar-weekdays">
-                  <span v-for="day in persianWeekDays" :key="day">{{ day }}</span>
+                <div class="month-grid">
+                  <button
+                    type="button"
+                    v-for="(month, index) in persianMonths"
+                    :key="index"
+                    class="month-btn"
+                    :class="{ selected: currentMonthAndYear.month === index + 1 }"
+                    @click.stop.prevent="selectMonth(index + 1)"
+                  >
+                    {{ month }}
+                  </button>
                 </div>
-
-                <div class="calendar-days-container">
-                  <transition :name="`slide-${transitionDirection}`" mode="out-in">
-                    <div :key="`${currentMonthAndYear.year}-${currentMonthAndYear.month}`" class="calendar-days">
-                      <!-- Empty placeholders -->
-                      <span
-                        v-for="n in getPersianWeekdayIndex(calenderData.dayInfo[0].weekday)"
-                        :key="`empty-${n}`"
-                        class="empty-day"
-                      ></span>
-
-                      <!-- Day buttons -->
-                      <button
-                        type="button"
-                        v-for="dayInfo in calenderData.dayInfo"
-                        :key="dayInfo.day"
-                        class="day-btn"
-                        :class="{
-                          selected: selectedJalaliDates.some(
-                            (d:any) =>
-                              d.day === dayInfo.day && d.month === calenderData.month && d.year === calenderData.year
-                          ),
-                          'in-range': isDateInRange({
-                            day: dayInfo.day,
-                            month: calenderData.month,
-                            year: calenderData.year,
-                          }),
-                        }"
-                        @click.stop.prevent="handleDateSelect(dayInfo.day, calenderData.month, calenderData.year)"
-                      >
-                        {{ dayInfo.day }}
-                      </button>
-                    </div>
-                  </transition>
-                </div>
-              </div>
-
-              <!-- Footer -->
-              <div class="calendar-footer">
-                <button type="button" class="footer-btn now-btn" @click.stop.prevent="selectDateOfToday">اکنون</button>
-                <button type="button" class="footer-btn confirm-btn" @click.stop.prevent="handleSubmit">تایید</button>
               </div>
             </div>
           </div>
         </div>
-      </div>
-    </transition>
-
-    <!-- Month & Year Picker Dialog -->
-    <transition name="fade">
-      <div
-        v-if="showMonthYearPicker"
-        class="modal-overlay"
-        style="background-color: transparent !important"
-        @click.self="showMonthYearPicker = false"
-      >
-        <div class="month-year-picker">
-          <div class="month-year-picker-body">
-            <div class="year-selector">
-              <button type="button" class="year-nav-btn" @click.stop.prevent="currentMonthAndYear.year--">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <polyline points="9 18 15 12 9 6"></polyline>
-                </svg>
-              </button>
-
-              <input type="number" class="year-input" v-model.number="currentMonthAndYear.year" />
-
-              <button type="button" class="year-nav-btn" @click.stop.prevent="currentMonthAndYear.year++">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <polyline points="15 18 9 12 15 6"></polyline>
-                </svg>
-              </button>
-            </div>
-
-            <div class="month-grid">
-              <button
-                type="button"
-                v-for="(month, index) in persianMonths"
-                :key="index"
-                class="month-btn"
-                :class="{ selected: currentMonthAndYear.month === index + 1 }"
-                @click.stop.prevent="selectMonth(index + 1)"
-              >
-                {{ month }}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </transition>
+      </transition>
+    </teleport>
   </div>
 </template>
 
-<style scoped src="../styles/date-time-picker.scss" />
+<style src="../styles/date-time-picker.scss" />
 
-<style scoped src="../styles/data-time-picker-layout.scss" />
+<style src="../styles/data-time-picker-layout.scss" />
 
 <style scoped>
 .truncate-multiple-dates {
