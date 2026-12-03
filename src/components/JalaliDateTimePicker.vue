@@ -4,16 +4,9 @@ import { useCalendarView } from "../composables/useCalendarView";
 import { usePickerField } from "../composables/usePickerField";
 import { useThemeVars } from "../composables/useThemeVars";
 import type { JalaliDateTimePickerTheme } from "../types/theme.type";
+import { formatInCalendar, formatLongInCalendar, type CalendarType } from "../utils/calendar";
 import { parseModelDate, toModelValue } from "../utils/dateUtilities";
-import {
-  dateToJalali,
-  formatJalali,
-  formatJalaliLong,
-  formatTime,
-  jalaliToDate,
-  todayJalali,
-  type JalaliDate,
-} from "../utils/jalali";
+import { dateToJalali, formatTime, jalaliToDate, todayJalali, type JalaliDate } from "../utils/jalali";
 import CalendarDays from "./internal/CalendarDays.vue";
 import CalendarHeader from "./internal/CalendarHeader.vue";
 import MonthYearPicker from "./internal/MonthYearPicker.vue";
@@ -34,40 +27,46 @@ const props = defineProps<{
   theme?: JalaliDateTimePickerTheme;
   /** CSS selector to teleport the dialogs to. Without it they render in place. */
   teleportTo?: string;
+  /** Hide the Jalali/Gregorian switch in the calendar header. */
+  hideCalendarSwitch?: boolean;
 }>();
 
 /** `YYYY-MM-DD` (format `date`) or a UTC ISO string (format `datetime`). */
 const model = defineModel<string | null>("date", { required: true, default: null });
+/** Calendar the picker displays and the input is written in. Works without binding. */
+const calendarType = defineModel<CalendarType>("calendar", { default: "jalali" });
 
 const cssVars = useThemeVars(() => props.theme);
 const { label, elementId, rootClass, inputAttrs } = usePickerField();
-const calendar = useCalendarView();
-const { view, grid, direction, showMonthYearPicker } = calendar;
+const selectedDate = ref<JalaliDate | null>(null);
+const calendarView = useCalendarView(calendarType, () => selectedDate.value ?? undefined);
+const { calendar, view, grid, direction, showMonthYearPicker } = calendarView;
 
 const TIME_PARTS = [
-  { type: "hour", label: "ساعت", options: Array.from({ length: 24 }, (_, i) => i) },
-  { type: "minute", label: "دقیقه", options: Array.from({ length: 60 }, (_, i) => i) },
+  { type: "hour", options: Array.from({ length: 24 }, (_, i) => i) },
+  { type: "minute", options: Array.from({ length: 60 }, (_, i) => i) },
 ] as const;
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
 const showCalendar = ref(false);
 const step = ref<"date" | "time">("date");
-const selectedDate = ref<JalaliDate | null>(null);
 const selectedTime = ref({ hour: 0, minute: 0 });
 const openDropdown = ref<"hour" | "minute" | null>(null);
 
 const outputFormat = computed(() => props.format ?? (props.enableTime ? "datetime" : "date"));
 
-/** Text of the default input, e.g. `1403/01/05` or `14:30 - 1403/01/05`. */
+/** Text of the default input, e.g. `1403/01/05` or `14:30 - 1403/01/05` (`2024/03/24` in Gregorian). */
 const formattedDate = computed(() => {
   const date = parseModelDate(model.value);
   if (!date) return "";
 
-  const jalali = formatJalali(dateToJalali(date));
-  return props.enableTime ? `${formatTime(date.getHours(), date.getMinutes())} - ${jalali}` : jalali;
+  const day = formatInCalendar(calendar.value, dateToJalali(date));
+  return props.enableTime ? `${formatTime(date.getHours(), date.getMinutes())} - ${day}` : day;
 });
 
-const headerTitle = computed(() => (selectedDate.value ? formatJalaliLong(selectedDate.value) : ""));
+const headerTitle = computed(() =>
+  selectedDate.value ? formatLongInCalendar(calendar.value, selectedDate.value) : ""
+);
 const selectedDates = computed(() => (selectedDate.value ? [selectedDate.value] : []));
 
 const setShowCalendar = (value: boolean) => {
@@ -82,7 +81,7 @@ const clearDate = () => {
 
 const selectToday = () => {
   const today = todayJalali();
-  calendar.showMonth(today);
+  calendarView.showMonth(today);
   selectedDate.value = today;
 };
 
@@ -125,7 +124,7 @@ watch(showCalendar, (open) => {
   }
 
   selectedDate.value = dateToJalali(date);
-  calendar.showMonth(selectedDate.value, false);
+  calendarView.showMonth(selectedDate.value, false);
   if (props.enableTime) selectedTime.value = { hour: date.getHours(), minute: date.getMinutes() };
 });
 </script>
@@ -154,21 +153,31 @@ watch(showCalendar, (open) => {
       </slot>
     </div>
 
-    <PickerModal :open="showCalendar" :teleport-to="teleportTo" :style-vars="cssVars" @close="setShowCalendar(false)">
+    <PickerModal
+      :open="showCalendar"
+      :teleport-to="teleportTo"
+      :style-vars="cssVars"
+      :dir="calendar.dir"
+      @close="setShowCalendar(false)"
+    >
       <transition name="fade-scale" mode="out-in">
         <div :key="step" class="modal-content">
           <!-- Date step -->
           <div v-if="step === 'date'" class="calendar-container">
             <CalendarHeader
               :title="headerTitle"
+              :calendar="calendar"
               :view="view"
-              @previous="calendar.goToPreviousMonth"
-              @next="calendar.goToNextMonth"
+              :show-switch="!hideCalendarSwitch"
+              @previous="calendarView.goToPreviousMonth"
+              @next="calendarView.goToNextMonth"
               @open-month-picker="showMonthYearPicker = true"
+              @switch-calendar="calendarType = $event"
             />
 
-            <div class="calendar-body" style="padding-bottom: 6px !important">
+            <div class="calendar-body">
               <CalendarDays
+                :calendar="calendar"
                 :view="view"
                 :grid="grid"
                 :direction="direction"
@@ -178,24 +187,29 @@ watch(showCalendar, (open) => {
             </div>
 
             <div class="calendar-footer">
-              <div>
-                <button type="button" class="footer-btn now-btn" @click.stop.prevent="selectToday">اکنون</button>
-              </div>
+              <button type="button" class="footer-btn footer-btn--text now-btn" @click.stop.prevent="selectToday">
+                {{ calendar.labels.today }}
+              </button>
 
-              <div>
-                <button
-                  v-if="enableTime"
-                  type="button"
-                  class="footer-btn time-btn"
-                  :disabled="!selectedDate"
-                  @click.stop.prevent="step = 'time'"
-                >
-                  انتخاب زمان
-                </button>
-                <button v-else type="button" class="footer-btn confirm-btn" @click.stop.prevent="handleSubmit">
-                  تایید
-                </button>
-              </div>
+              <button
+                v-if="enableTime"
+                type="button"
+                class="footer-btn footer-btn--primary time-btn"
+                :disabled="!selectedDate"
+                @click.stop.prevent="step = 'time'"
+              >
+                {{ calendar.labels.selectTime }}
+                <PickerIcon name="chevron-left" />
+              </button>
+              <button
+                v-else
+                type="button"
+                class="footer-btn footer-btn--primary confirm-btn"
+                :disabled="!selectedDate"
+                @click.stop.prevent="handleSubmit"
+              >
+                {{ calendar.labels.confirm }}
+              </button>
             </div>
           </div>
 
@@ -210,7 +224,7 @@ watch(showCalendar, (open) => {
 
               <div class="time-selectors">
                 <div v-for="part in TIME_PARTS" :key="part.type" class="time-selector">
-                  <label>{{ part.label }}</label>
+                  <label>{{ calendar.labels[part.type] }}</label>
                   <div class="custom-select" @click="toggleDropdown(part.type)">
                     <div class="selected">{{ pad2(selectedTime[part.type]) }}</div>
                     <div class="select-arrow">
@@ -228,13 +242,18 @@ watch(showCalendar, (open) => {
             </div>
 
             <div class="time-picker-footer">
-              <div>
-                <button type="button" class="footer-btn now-btn" @click.stop.prevent="selectCurrentTime">اکنون</button>
-              </div>
+              <button type="button" class="footer-btn footer-btn--text now-btn" @click.stop.prevent="selectCurrentTime">
+                {{ calendar.labels.now }}
+              </button>
 
-              <div style="display: flex; gap: 8px">
-                <button type="button" class="footer-btn back-btn" @click.stop.prevent="step = 'date'">انتخاب تاریخ</button>
-                <button type="button" class="footer-btn confirm-btn" @click.stop.prevent="handleSubmit">تایید</button>
+              <div class="footer-actions">
+                <button type="button" class="footer-btn footer-btn--tonal back-btn" @click.stop.prevent="step = 'date'">
+                  <PickerIcon name="chevron-right" />
+                  {{ calendar.labels.back }}
+                </button>
+                <button type="button" class="footer-btn footer-btn--primary confirm-btn" @click.stop.prevent="handleSubmit">
+                  {{ calendar.labels.confirm }}
+                </button>
               </div>
             </div>
           </div>
@@ -244,12 +263,13 @@ watch(showCalendar, (open) => {
 
     <MonthYearPicker
       :open="showMonthYearPicker"
+      :calendar="calendar"
       :year="view.year"
       :month="view.month"
       :teleport-to="teleportTo"
       :style-vars="cssVars"
-      @update:year="calendar.setYear"
-      @select="calendar.selectMonth"
+      @update:year="calendarView.setYear"
+      @select="calendarView.selectMonth"
       @close="showMonthYearPicker = false"
     />
   </div>

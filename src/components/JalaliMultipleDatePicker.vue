@@ -4,17 +4,9 @@ import { useCalendarView } from "../composables/useCalendarView";
 import { usePickerField } from "../composables/usePickerField";
 import { useThemeVars } from "../composables/useThemeVars";
 import type { JalaliDateTimePickerTheme } from "../types/theme.type";
+import { formatInCalendar, formatLongInCalendar, type CalendarType } from "../utils/calendar";
 import { parseModelDate, toModelValue } from "../utils/dateUtilities";
-import {
-  compareJalali,
-  dateToJalali,
-  formatJalali,
-  formatJalaliLong,
-  isSameJalali,
-  jalaliToDate,
-  todayJalali,
-  type JalaliDate,
-} from "../utils/jalali";
+import { compareJalali, dateToJalali, isSameJalali, jalaliToDate, todayJalali, type JalaliDate } from "../utils/jalali";
 import { truncateSplit } from "../utils/stringUtilities";
 import CalendarDays from "./internal/CalendarDays.vue";
 import CalendarHeader from "./internal/CalendarHeader.vue";
@@ -36,26 +28,32 @@ const props = withDefaults(
     theme?: JalaliDateTimePickerTheme;
     /** CSS selector to teleport the dialogs to. Without it they render in place. */
     teleportTo?: string;
+    /** Hide the Jalali/Gregorian switch in the calendar header. */
+    hideCalendarSwitch?: boolean;
   }>(),
   { type: "multiple", format: "date" }
 );
 
 const model = defineModel<string[] | null>("dates", { required: true, default: () => [] });
+/** Calendar the picker displays and the input is written in. Works without binding. */
+const calendarType = defineModel<CalendarType>("calendar", { default: "jalali" });
 
 const cssVars = useThemeVars(() => props.theme);
 const { label, elementId, rootClass, inputAttrs } = usePickerField();
-const calendar = useCalendarView();
-const { view, grid, direction, showMonthYearPicker } = calendar;
-
 const showCalendar = ref(false);
 const selectedDates = ref<JalaliDate[]>([]);
+
+const calendarView = useCalendarView(calendarType, () => selectedDates.value[0]);
+const { calendar, view, grid, direction, showMonthYearPicker } = calendarView;
 
 const modelDates = computed(() =>
   (model.value ?? []).map(parseModelDate).filter((d): d is Date => d !== null)
 );
 
-/** Comma-separated Jalali dates; the default input shows only the first three. */
-const formattedDate = computed(() => modelDates.value.map((d) => formatJalali(dateToJalali(d))).join(", "));
+/** Comma-separated dates in the active calendar; the default input shows only the first three. */
+const formattedDate = computed(() =>
+  modelDates.value.map((d) => formatInCalendar(calendar.value, dateToJalali(d))).join(", ")
+);
 
 const range = computed<[JalaliDate, JalaliDate] | null>(() =>
   props.type === "range" && selectedDates.value.length === 2
@@ -66,10 +64,13 @@ const range = computed<[JalaliDate, JalaliDate] | null>(() =>
 const headerTitle = computed(() => {
   if (range.value) {
     const [start, end] = range.value;
-    return `از ${formatJalaliLong(start)} تا ${formatJalaliLong(end)}`;
+    return calendar.value.formatRange(
+      formatLongInCalendar(calendar.value, start),
+      formatLongInCalendar(calendar.value, end)
+    );
   }
 
-  return selectedDates.value.map(formatJalaliLong).join("، ");
+  return selectedDates.value.map((d) => formatLongInCalendar(calendar.value, d)).join(calendar.value.listSeparator);
 });
 
 const setShowCalendar = (value: boolean) => {
@@ -83,7 +84,7 @@ const clearDate = () => {
 
 const selectToday = () => {
   const today = todayJalali();
-  calendar.showMonth(today);
+  calendarView.showMonth(today);
   selectedDates.value = [today];
 };
 
@@ -135,7 +136,7 @@ watch(showCalendar, (open) => {
   if (props.type === "range") selectedDates.value = isSameJalali(first, last) ? [first] : [first, last];
   else selectedDates.value = dates;
 
-  calendar.showMonth(first, false);
+  calendarView.showMonth(first, false);
 });
 </script>
 
@@ -163,20 +164,30 @@ watch(showCalendar, (open) => {
       </slot>
     </div>
 
-    <PickerModal :open="showCalendar" :teleport-to="teleportTo" :style-vars="cssVars" @close="setShowCalendar(false)">
+    <PickerModal
+      :open="showCalendar"
+      :teleport-to="teleportTo"
+      :style-vars="cssVars"
+      :dir="calendar.dir"
+      @close="setShowCalendar(false)"
+    >
       <div class="modal-content">
         <div class="calendar-container">
           <CalendarHeader
             :title="headerTitle"
             title-class="truncate-multiple-dates"
+            :calendar="calendar"
             :view="view"
-            @previous="calendar.goToPreviousMonth"
-            @next="calendar.goToNextMonth"
+            :show-switch="!hideCalendarSwitch"
+            @previous="calendarView.goToPreviousMonth"
+            @next="calendarView.goToNextMonth"
             @open-month-picker="showMonthYearPicker = true"
+            @switch-calendar="calendarType = $event"
           />
 
           <div class="calendar-body">
             <CalendarDays
+              :calendar="calendar"
               :view="view"
               :grid="grid"
               :direction="direction"
@@ -187,8 +198,17 @@ watch(showCalendar, (open) => {
           </div>
 
           <div class="calendar-footer">
-            <button type="button" class="footer-btn now-btn" @click.stop.prevent="selectToday">اکنون</button>
-            <button type="button" class="footer-btn confirm-btn" @click.stop.prevent="handleSubmit">تایید</button>
+            <button type="button" class="footer-btn footer-btn--text now-btn" @click.stop.prevent="selectToday">
+              {{ calendar.labels.today }}
+            </button>
+            <button
+              type="button"
+              class="footer-btn footer-btn--primary confirm-btn"
+              :disabled="!selectedDates.length"
+              @click.stop.prevent="handleSubmit"
+            >
+              {{ calendar.labels.confirm }}
+            </button>
           </div>
         </div>
       </div>
@@ -196,12 +216,13 @@ watch(showCalendar, (open) => {
 
     <MonthYearPicker
       :open="showMonthYearPicker"
+      :calendar="calendar"
       :year="view.year"
       :month="view.month"
       :teleport-to="teleportTo"
       :style-vars="cssVars"
-      @update:year="calendar.setYear"
-      @select="calendar.selectMonth"
+      @update:year="calendarView.setYear"
+      @select="calendarView.selectMonth"
       @close="showMonthYearPicker = false"
     />
   </div>

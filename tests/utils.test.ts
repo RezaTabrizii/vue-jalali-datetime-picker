@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { themeToCssVars } from "../src/composables/useThemeVars";
+import {
+  GREGORIAN_CALENDAR,
+  JALALI_CALENDAR,
+  formatInCalendar,
+  formatLongInCalendar,
+  getCalendarGrid,
+  monthOf,
+} from "../src/utils/calendar";
 import { parseModelDate, toModelValue } from "../src/utils/dateUtilities";
 import {
   addMonths,
@@ -8,7 +16,6 @@ import {
   dateToJalali,
   formatJalali,
   formatJalaliLong,
-  getMonthGrid,
   jalaliToDate,
   MAX_YEAR,
   MIN_YEAR,
@@ -46,11 +53,11 @@ describe("jalali utils", () => {
 
   it("builds a Saturday-first month grid", () => {
     // 1 Farvardin 1403 is a Wednesday: Sat, Sun, Mon, Tue are blank.
-    expect(getMonthGrid({ year: 1403, month: 1 })).toMatchObject({ leadingBlanks: 4 });
-    expect(getMonthGrid({ year: 1403, month: 1 }).days).toHaveLength(31);
+    expect(getCalendarGrid(JALALI_CALENDAR, { year: 1403, month: 1 })).toMatchObject({ leadingBlanks: 4 });
+    expect(getCalendarGrid(JALALI_CALENDAR, { year: 1403, month: 1 }).days).toHaveLength(31);
     // 1403 is a leap year, 1402 is not.
-    expect(getMonthGrid({ year: 1403, month: 12 }).days).toHaveLength(30);
-    expect(getMonthGrid({ year: 1402, month: 12 }).days).toHaveLength(29);
+    expect(getCalendarGrid(JALALI_CALENDAR, { year: 1403, month: 12 }).days).toHaveLength(30);
+    expect(getCalendarGrid(JALALI_CALENDAR, { year: 1402, month: 12 }).days).toHaveLength(29);
   });
 
   it("clamps years to the supported range", () => {
@@ -59,6 +66,41 @@ describe("jalali utils", () => {
     expect(clampYear("abc", 1403)).toBe(1403);
     expect(clampYear(99999, 1403)).toBe(MAX_YEAR);
     expect(clampYear(-99999, 1403)).toBe(MIN_YEAR);
+  });
+});
+
+describe("calendar systems", () => {
+  const nowruz1403 = { year: 1403, month: 1, day: 1 };
+
+  it("converts Jalali dates to and from Gregorian", () => {
+    expect(GREGORIAN_CALENDAR.fromJalali(nowruz1403)).toEqual({ year: 2024, month: 3, day: 20 });
+    expect(GREGORIAN_CALENDAR.toJalali({ year: 2024, month: 3, day: 20 })).toEqual(nowruz1403);
+    expect(JALALI_CALENDAR.fromJalali(nowruz1403)).toEqual(nowruz1403);
+  });
+
+  it("formats a Jalali date in either calendar", () => {
+    expect(formatInCalendar(JALALI_CALENDAR, nowruz1403)).toBe("1403/01/01");
+    expect(formatInCalendar(GREGORIAN_CALENDAR, nowruz1403)).toBe("2024/03/20");
+    expect(formatLongInCalendar(JALALI_CALENDAR, nowruz1403)).toBe("چهارشنبه 1 فروردین");
+    expect(formatLongInCalendar(GREGORIAN_CALENDAR, nowruz1403)).toBe("Wed, Mar 20");
+    expect(monthOf(GREGORIAN_CALENDAR, nowruz1403)).toEqual({ year: 2024, month: 3 });
+  });
+
+  it("builds a Sunday-first Gregorian month grid", () => {
+    // 1 March 2024 is a Friday: Sun..Thu are blank.
+    expect(getCalendarGrid(GREGORIAN_CALENDAR, { year: 2024, month: 3 })).toMatchObject({ leadingBlanks: 5 });
+    // 1 September 2024 is a Sunday: no blanks.
+    expect(getCalendarGrid(GREGORIAN_CALENDAR, { year: 2024, month: 9 })).toMatchObject({ leadingBlanks: 0 });
+    expect(getCalendarGrid(GREGORIAN_CALENDAR, { year: 2024, month: 2 }).days).toHaveLength(29);
+    expect(getCalendarGrid(GREGORIAN_CALENDAR, { year: 1900, month: 2 }).days).toHaveLength(28);
+    expect(getCalendarGrid(GREGORIAN_CALENDAR, { year: 2000, month: 2 }).days).toHaveLength(29);
+  });
+
+  it("keeps Gregorian year bounds inside the convertible range", () => {
+    const { minYear, maxYear } = GREGORIAN_CALENDAR;
+    expect(() => GREGORIAN_CALENDAR.toJalali({ year: minYear, month: 1, day: 1 })).not.toThrow();
+    expect(() => GREGORIAN_CALENDAR.toJalali({ year: maxYear, month: 12, day: 31 })).not.toThrow();
+    expect(clampYear(99999, 2024, minYear, maxYear)).toBe(maxYear);
   });
 });
 

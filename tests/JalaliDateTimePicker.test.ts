@@ -194,3 +194,86 @@ describe("JalaliDateTimePicker", () => {
     expect(wrapper.find(".date-time-picker-wrapper").exists()).toBe(true);
   });
 });
+
+describe("JalaliDateTimePicker — calendar switch", () => {
+  const switchTo = (wrapper: ReturnType<typeof mountPicker>, label: string) =>
+    wrapper.findAll(".calendar-switch-btn").find((b) => b.text() === label)!.trigger("click");
+
+  it("switches to Gregorian, keeping the selection and writing a Gregorian value", async () => {
+    const wrapper = mountPicker({ date: "2024-04-03" });
+    await wrapper.get("input").trigger("click");
+    expect(monthTitle(wrapper)).toBe("فروردین 1403");
+
+    await switchTo(wrapper, "میلادی");
+    expect(lastEmitted(wrapper, "update:calendar")).toBe("gregorian");
+    // The view follows the selection (15 Farvardin = 3 April) into the Gregorian calendar.
+    expect(monthTitle(wrapper)).toBe("April 2024");
+    expect(wrapper.findAll(".day-btn")).toHaveLength(30);
+    expect(dayButton(wrapper, 3).classes()).toContain("selected");
+    expect(wrapper.get(".header-date-display").text()).toBe("Wed, Apr 3");
+
+    await dayButton(wrapper, 25).trigger("click");
+    await wrapper.get(".confirm-btn").trigger("click");
+    expect(lastEmitted(wrapper, "update:date")).toBe("2024-04-25");
+    expect(wrapper.get("input").element.value).toBe("2024/04/25");
+  });
+
+  it("switches back to Jalali through the calendar prop", async () => {
+    const wrapper = mountPicker({ calendar: "gregorian" });
+    await wrapper.get("input").trigger("click");
+    // Opening selects today: 20 March 2024.
+    expect(monthTitle(wrapper)).toBe("March 2024");
+
+    await wrapper.findAll(".nav-btn")[1].trigger("click"); // April 2024
+    await dayButton(wrapper, 10).trigger("click");
+    await wrapper.setProps({ calendar: "jalali" });
+    expect(monthTitle(wrapper)).toBe("فروردین 1403");
+    expect(dayButton(wrapper, 22).classes()).toContain("selected");
+  });
+
+  it("follows the calendar prop and lists Gregorian months in the month picker", async () => {
+    const wrapper = mountPicker({ date: "2024-03-20", calendar: "gregorian" });
+    expect(wrapper.get("input").element.value).toBe("2024/03/20");
+
+    await wrapper.get("input").trigger("click");
+    await wrapper.get(".month-year-btn").trigger("click");
+    const months = wrapper.findAll(".month-btn");
+    expect(months[0].text()).toBe("January");
+    expect(wrapper.get(".month-btn.selected").text()).toBe("March");
+  });
+
+  it("shows the Gregorian dialog in English and LTR, keeping the switch Persian and RTL", async () => {
+    const wrapper = mountPicker({ enableTime: true });
+    await wrapper.get("input").trigger("click");
+    const dialog = () => wrapper.get(".date-time-picker-wrapper");
+    expect(dialog().attributes("dir")).toBe("rtl");
+
+    await wrapper.findAll(".calendar-switch-btn").find((b) => b.text() === "میلادی")!.trigger("click");
+    expect(dialog().attributes("dir")).toBe("ltr");
+    expect(wrapper.get(".calendar-switch").attributes("dir")).toBe("rtl");
+    expect(wrapper.findAll(".calendar-switch-btn").map((b) => b.text())).toEqual(["شمسی", "میلادی"]);
+    expect(wrapper.findAll(".calendar-weekdays span").map((s) => s.text())).toEqual(["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]);
+    expect(wrapper.get(".now-btn").text()).toBe("Today");
+    expect(wrapper.get(".nav-btn").attributes("aria-label")).toBe("Previous month");
+
+    await wrapper.get(".time-btn").trigger("click");
+    expect(wrapper.findAll(".time-selector label").map((l) => l.text())).toEqual(["Hour", "Minute"]);
+    expect(wrapper.get(".back-btn").text()).toBe("Back");
+    expect(wrapper.get(".confirm-btn").text()).toBe("Confirm");
+  });
+
+  it("uses a one-way calendar prop as the starting calendar and still lets the user switch", async () => {
+    const wrapper = mountPicker({ calendar: "gregorian" }); // no onUpdate:calendar listener
+    await wrapper.get("input").trigger("click");
+    expect(monthTitle(wrapper)).toBe("March 2024");
+
+    await wrapper.findAll(".calendar-switch-btn").find((b) => b.text() === "شمسی")!.trigger("click");
+    expect(monthTitle(wrapper)).toBe("فروردین 1403");
+  });
+
+  it("hides the switch with hideCalendarSwitch", async () => {
+    const wrapper = mountPicker({ hideCalendarSwitch: true });
+    await wrapper.get("input").trigger("click");
+    expect(wrapper.find(".calendar-switch").exists()).toBe(false);
+  });
+});

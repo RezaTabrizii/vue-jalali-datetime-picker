@@ -121,6 +121,18 @@
   @extend %base-wrapper;
   z-index: var(--dtp-z-overlay);
 
+  /* Gregorian dialogs are English and left-to-right */
+  &[dir="ltr"] {
+    direction: ltr;
+
+    // Arrow icons are drawn for RTL; mirror them (the switch has none).
+    .nav-btn svg,
+    .year-nav-btn svg,
+    .footer-btn svg {
+      transform: scaleX(-1);
+    }
+  }
+
   /* Modal Overlay */
   .modal-overlay {
     position: fixed;
@@ -271,6 +283,51 @@
     text-align: center;
   }
 
+  /* Jalali/Gregorian switch: a small segmented pill on the header */
+  .calendar-switch {
+    display: flex;
+    width: fit-content;
+    margin: -4px auto 8px 0;
+    padding: 2px;
+    gap: 2px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.18);
+    background-color: color-mix(in srgb, var(--dtp-text-secondary) 18%, transparent);
+
+    .calendar-switch-btn {
+      padding: 0 10px;
+      height: 22px;
+      border: none;
+      border-radius: 999px;
+      background: none;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1;
+      color: var(--dtp-text-secondary);
+      opacity: 0.85;
+      transition: background-color var(--dtp-transition), color var(--dtp-transition), opacity var(--dtp-transition);
+
+      &:hover {
+        opacity: 1;
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--dtp-text-secondary);
+        outline-offset: 1px;
+      }
+
+      &.active {
+        background-color: var(--dtp-text-secondary);
+        color: var(--dtp-primary);
+        opacity: 1;
+        cursor: default;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+      }
+    }
+  }
+
   .header-date-display {
     font-size: 32px;
     font-weight: bold;
@@ -298,6 +355,7 @@
 
     .nav-btn,
     .month-year-btn {
+      font-family: inherit;
       background: none;
       border: none;
       color: var(--dtp-text-secondary);
@@ -329,6 +387,10 @@
     padding: var(--dtp-padding-lg);
   }
 
+  .calendar-body {
+    padding-bottom: 8px;
+  }
+
   .calendar-weekdays {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
@@ -354,18 +416,40 @@
         visibility: hidden;
       }
 
+      // A fixed-size circle centered in its grid cell (and so under its weekday);
+      // the number is centered in the circle by flexbox, and by its digit shapes
+      // where `text-box` is supported (otherwise by the font's ascent/descent).
       .day-btn {
-        width: 35px;
-        height: 35px;
-        margin: 3px;
+        justify-self: center;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        margin: 2px 0;
         padding: 0;
         border: none;
         background: none;
         border-radius: 50%;
         cursor: pointer;
+        font-family: inherit;
+        font-size: 14px;
         font-weight: bold;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
         transition: all var(--dtp-transition);
         color: var(--dtp-text-primary);
+
+        .day-number {
+          display: block;
+          font: inherit; // survive host resets like `* { font-weight: normal }`
+          text-box: trim-both cap alphabetic;
+        }
+
+        &:focus-visible {
+          outline: 2px solid var(--dtp-primary);
+          outline-offset: 1px;
+        }
 
         &:hover {
           background-color: var(--dtp-primary-light);
@@ -388,10 +472,16 @@
   .calendar-footer,
   .time-picker-footer {
     display: flex;
+    align-items: center;
     justify-content: space-between;
-    padding: var(--dtp-padding-md);
+    padding: 10px 12px;
     border-top: 1px solid var(--dtp-border);
     gap: 8px;
+
+    .footer-actions {
+      display: flex;
+      gap: 8px;
+    }
   }
 
   /* Time Selectors */
@@ -431,7 +521,7 @@
         .select-arrow {
           position: absolute;
           top: 50%;
-          left: 12px;
+          inset-inline-end: 12px;
           transform: translateY(-50%);
           pointer-events: none;
           color: var(--dtp-text-primary);
@@ -510,11 +600,13 @@
 
     .calendar-footer,
     .time-picker-footer {
-      padding: var(--dtp-padding-sm) !important;
+      padding: 8px !important;
 
       .footer-btn {
-        padding: var(--dtp-padding-sm) !important;
-        font-size: 14px !important;
+        height: 34px;
+        min-width: 0;
+        padding: 0 12px;
+        font-size: 13px;
       }
     }
   }

@@ -1,4 +1,4 @@
-import { MAX_JALAALI_YEAR, MIN_JALAALI_YEAR, jalaaliMonthLength, toGregorian, toJalaali } from "jalaali-js";
+import { MAX_JALAALI_YEAR, MIN_JALAALI_YEAR, toGregorian, toJalaali } from "jalaali-js";
 
 export interface JalaliDate {
   year: number;
@@ -72,18 +72,9 @@ export const addMonths = ({ year, month }: JalaliMonth, delta: number): JalaliMo
   return { year: Math.floor(index / 12), month: (((index % 12) + 12) % 12) + 1 };
 };
 
-/** Clamp a (possibly empty or non-numeric) year to the range jalaali-js supports. */
-export const clampYear = (year: unknown, fallback: number): number => {
+/** Clamp a (possibly empty or non-numeric) year to `[min, max]`, by default the range jalaali-js supports. */
+export const clampYear = (year: unknown, fallback: number, min: number = MIN_YEAR, max: number = MAX_YEAR): number => {
   const n = typeof year === "number" ? year : Number.parseInt(String(year), 10);
   if (!Number.isFinite(n)) return fallback;
-  return Math.min(MAX_YEAR, Math.max(MIN_YEAR, Math.trunc(n)));
-};
-
-/** Days of a month plus the number of blank cells before day 1 in a Saturday-first grid. */
-export const getMonthGrid = ({ year, month }: JalaliMonth): { leadingBlanks: number; days: number[] } => {
-  const firstWeekday = jalaliToDate({ year, month, day: 1 }).getDay();
-  return {
-    leadingBlanks: (firstWeekday + 1) % 7,
-    days: Array.from({ length: jalaaliMonthLength(year, month) }, (_, i) => i + 1),
-  };
+  return Math.min(max, Math.max(min, Math.trunc(n)));
 };

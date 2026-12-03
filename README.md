@@ -16,6 +16,7 @@ Enhance your Vue.js or Nuxt application with this **Vue Jalali date picker** for
 - **Customizable Themes**: Customize colors via HSL or specific color values.
 - **Custom Input Support**: Use custom input fields via Vue slots.
 - **Jalali Calendar Support**: Tailored for Persian users with full Jalali date support.
+- **Jalali / Gregorian Switch**: A small switch in the calendar header shows the calendar in Gregorian (میلادی) too, with an English, left-to-right dialog.
 - **Teleport Support**: Render modals outside the component hierarchy to avoid stacking context issues.
 - **Nuxt Compatibility**: Fully compatible with Nuxt for server-side rendering and static site generation.
 
@@ -206,12 +207,13 @@ const selectedDate = ref<string | null>(null);
 
 ### Props and Values
 
-The v-model value is always a **Gregorian** string; the input shows it in Jalali.
+The v-model value is always a **Gregorian** string; the input shows it in the active calendar (Jalali by default).
 
 | Component | v-model | Value |
 | --- | --- | --- |
 | `JalaliDateTimePicker` | `v-model:date` | `string \| null` |
 | `JalaliMultipleDatePicker` | `v-model:dates` | `string[] \| null` |
+| both | `v-model:calendar` (optional) | `"jalali" \| "gregorian"`, default `"jalali"` |
 
 | Prop | Component | Default | Description |
 | --- | --- | --- | --- |
@@ -220,6 +222,33 @@ The v-model value is always a **Gregorian** string; the input shows it in Jalali
 | `type` | `JalaliMultipleDatePicker` | `"multiple"` | `"multiple"` toggles individual days; `"range"` picks a start and end and emits every day in between. |
 | `theme` | both | — | Colors and input styling, see below. |
 | `teleport-to` | both | — | CSS selector to render the dialogs into. |
+| `hide-calendar-switch` | both | `false` | Hides the شمسی / میلادی switch in the calendar header. |
+
+### Jalali and Gregorian Calendars
+
+Each picker has a small **شمسی / میلادی** switch in its header. Switching changes only how dates are shown; the v-model value stays the same Gregorian string. In Gregorian the dialog is English and left-to-right (Sunday-first weeks, English month names and buttons), and the input text becomes `2024/03/20` instead of `1403/01/01`. The switch itself and the input field keep their Persian, right-to-left layout.
+
+The picker starts in Jalali. To change that:
+
+| You want | Use |
+| --- | --- |
+| Start in Gregorian, user can still switch | `calendar="gregorian"` |
+| Start in Gregorian and keep the user's choice in your state | `v-model:calendar="calendar"` |
+| Gregorian only, no switch | `calendar="gregorian" hide-calendar-switch` |
+
+```vue
+<script setup lang="ts">
+import { ref } from "vue";
+import { JalaliDateTimePicker, type JalaliDateTimePickerCalendar } from "vue-jalali-datetime-picker";
+
+const date = ref<string | null>(null);
+const calendar = ref<JalaliDateTimePickerCalendar>("gregorian");
+</script>
+
+<template>
+  <JalaliDateTimePicker v-model:date="date" v-model:calendar="calendar" label="تاریخ" />
+</template>
+```
 
 Attributes: `label` renders a `<label>`, `id` sets the input id, `class` goes on the root element, and any other attribute or listener (`placeholder`, `name`, `@focus`, …) goes on the input.
 

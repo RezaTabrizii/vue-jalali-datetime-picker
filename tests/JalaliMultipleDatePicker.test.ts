@@ -122,3 +122,45 @@ describe("JalaliMultipleDatePicker — range", () => {
     expect(lastEmitted(wrapper, "update:dates")).toEqual(stored);
   });
 });
+
+describe("JalaliMultipleDatePicker — calendar switch", () => {
+  it("picks a Gregorian range and shows it in Gregorian", async () => {
+    const wrapper = mountPicker({ type: "range" });
+    await wrapper.get("input").trigger("click");
+    await wrapper.findAll(".calendar-switch-btn").find((b) => b.text() === "میلادی")!.trigger("click");
+    expect(monthTitle(wrapper)).toBe("March 2024");
+
+    await dayButton(wrapper, 30).trigger("click");
+    await wrapper.findAll(".nav-btn")[1].trigger("click");
+    await dayButton(wrapper, 2).trigger("click");
+    expect(wrapper.get(".header-date-display").text()).toBe("Sat, Mar 30 – Tue, Apr 2");
+
+    await wrapper.get(".confirm-btn").trigger("click");
+    expect(lastEmitted(wrapper, "update:dates")).toEqual(["2024-03-30", "2024-03-31", "2024-04-01", "2024-04-02"]);
+    expect(wrapper.get("input").element.value).toBe("2024/03/30, 2024/03/31, 2024/04/01…");
+  });
+
+  it("without a selection, moves to today's month or the month overlapping the view most", async () => {
+    const wrapper = mountPicker();
+    await wrapper.get("input").trigger("click");
+    const switchTo = (label: string) =>
+      wrapper.findAll(".calendar-switch-btn").find((b) => b.text() === label)!.trigger("click");
+
+    await switchTo("میلادی");
+    expect(monthTitle(wrapper)).toBe("March 2024"); // today, 20 March, was on screen
+
+    await switchTo("شمسی");
+    await wrapper.findAll(".nav-btn")[1].trigger("click"); // Ordibehesht 1403: 20 April – 20 May
+    await switchTo("میلادی");
+    expect(monthTitle(wrapper)).toBe("May 2024");
+  });
+
+  it("disables confirm until a day is picked", async () => {
+    const wrapper = mountPicker();
+    await wrapper.get("input").trigger("click");
+    expect(wrapper.get(".confirm-btn").attributes("disabled")).toBeDefined();
+
+    await dayButton(wrapper, 4).trigger("click");
+    expect(wrapper.get(".confirm-btn").attributes("disabled")).toBeUndefined();
+  });
+});

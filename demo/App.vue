@@ -8,6 +8,8 @@ const selectedManyDates = ref<string[] | null>([]);
 const selectedPeriodOfDates = ref<string[] | null>([]);
 const selectedDate2 = ref<string | null>(null);
 const selectedDate3 = ref<string | null>(null);
+const selectedDate4 = ref<string | null>(null);
+const calendar = ref<"jalali" | "gregorian">("gregorian");
 
 const values = computed(() => ({
   selectedDate: selectedDate.value,
@@ -16,6 +18,8 @@ const values = computed(() => ({
   selectedPeriodOfDates: selectedPeriodOfDates.value,
   selectedDate2: selectedDate2.value,
   selectedDate3: selectedDate3.value,
+  selectedDate4: selectedDate4.value,
+  calendar: calendar.value,
 }));
 </script>
 
@@ -38,6 +42,12 @@ const values = computed(() => ({
         type="range"
         teleport-to="body"
       /> 
+
+      <JalaliDateTimePicker
+        v-model:date="selectedDate4"
+        v-model:calendar="calendar"
+        label="تقویم میلادی (v-model:calendar)"
+      />
 
       <JalaliDateTimePicker
         v-model:date="selectedDate2"
