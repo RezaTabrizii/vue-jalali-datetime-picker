@@ -1,6 +1,6 @@
 {
   "name": "vue-jalali-datetime-picker",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "A Persian (Jalali) date-time picker component for Vue.",
   "type": "module",
   "author": "Reza Tabrizi <smrezatabrizi@gmail.com> (https://github.com/RezaTabrizii)",

@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.4.0 — 2026-12-03
+
+### Added
+
+- Jalali/Gregorian switch: a small **شمسی / میلادی** switch in the calendar header of both pickers. In Gregorian the dialog is English and left-to-right, with Sunday-first weeks. The switch itself stays Persian, and the input field keeps its layout; only its text changes (`1403/01/01` ↔ `2024/03/20`).
+- `v-model:calendar` (`"jalali" | "gregorian"`, default `"jalali"`) to choose the starting calendar or keep the user's choice in your state, and the `hide-calendar-switch` prop to remove the switch. The value type is exported as `JalaliDateTimePickerCalendar`.
+
+The v-model value is unchanged: it is still a Gregorian string in either calendar.
+
+### Changed
+
+- Footer buttons are restyled: one filled main action (تایید / انتخاب زمان), a tinted secondary button and a plain text shortcut. The new classes are `footer-btn--primary`, `footer-btn--tonal` and `footer-btn--text`; the existing class names (`confirm-btn`, `now-btn`, `time-btn`, `back-btn`) are kept.
+- The date step's shortcut reads «امروز» instead of «اکنون», and the time step's back button reads «بازگشت» instead of «انتخاب تاریخ».
+- The confirm button is disabled until a date is picked.
+- Calendar buttons now use the page's font instead of the browser's default button font.
+
+### Fixed
+
+- Day numbers are centered in their selection circle, including with Persian fonts such as Vazirmatn or IRANSans, which sat a few pixels high. (Exact centering uses CSS `text-box`; Firefox, which doesn't support it yet, can still be off by about 1px.)
+- Day circles are centered in their grid cells, so they line up under their weekday.
+
 ## 1.3.0 — 2026-12-03
 
 ### Fixed
