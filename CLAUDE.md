@@ -13,7 +13,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm run typecheck` — `vue-tsc --noEmit` over src, demo and tests (`tsconfig.json`).
 - `npm run build` — two Vite passes (ES with `vue` + `jalaali-js` external; `--mode umd` bundling `jalaali-js` because v2 ships no UMD) then `vue-tsc -p tsconfig.build.json` to emit `.d.ts` into `dist/`.
 - `npm run verify` — typecheck + test + build + publint; runs as `prepublishOnly`. CI (`.github/workflows/ci.yml`) runs the same steps.
-- `npm run release:npm` / `npm run release:github` — publish to the respective registry.
+- `npm run release:npm` / `npm run release:github` — publish to the respective registry. GitHub Packages only accepts scoped names, so `release:github` (`scripts/publish-github.mjs`) publishes a temporary copy named `@<repo-owner>/vue-jalali-datetime-picker`; npm keeps the unscoped name.
 
 TypeScript is pinned to 6.x: TS 7 is the native port without the JS API vue-tsc needs. Both `package-lock.json` and `pnpm-lock.yaml` exist; keep them in sync if dependencies change (pnpm's minimum-release-age policy may reject very new versions — pin to one both accept rather than adding exclusions).
 
