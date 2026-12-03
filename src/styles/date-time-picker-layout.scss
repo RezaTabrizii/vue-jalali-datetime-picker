@@ -276,6 +276,18 @@
     font-weight: bold;
     margin-bottom: 8px;
     color: var(--dtp-text-secondary);
+
+    // Multiple/range picker: smaller, single-line title
+    &.truncate-multiple-dates {
+      font-size: 24px;
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      line-clamp: 1;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      word-break: break-word;
+    }
   }
 
   .header-month-year {

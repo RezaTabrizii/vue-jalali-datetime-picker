@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watchEffect } from "vue";
+import { computed, ref } from "vue";
 import { JalaliDateTimePicker, JalaliMultipleDatePicker } from "@/index";
 
 const selectedDate = ref<string | null>(null);
@@ -9,16 +9,14 @@ const selectedPeriodOfDates = ref<string[] | null>([]);
 const selectedDate2 = ref<string | null>(null);
 const selectedDate3 = ref<string | null>(null);
 
-watchEffect(() => {
-  console.clear();
-
-  console.log(selectedDate.value);
-  console.log(selectedDateAndTime.value);
-  console.log(selectedManyDates.value);
-  console.log(selectedPeriodOfDates.value);
-  console.log(selectedDate2.value);
-  console.log(selectedDate3.value);
-});
+const values = computed(() => ({
+  selectedDate: selectedDate.value,
+  selectedDateAndTime: selectedDateAndTime.value,
+  selectedManyDates: selectedManyDates.value,
+  selectedPeriodOfDates: selectedPeriodOfDates.value,
+  selectedDate2: selectedDate2.value,
+  selectedDate3: selectedDate3.value,
+}));
 </script>
 
 <template>
@@ -90,5 +88,7 @@ watchEffect(() => {
         </template>
       </JalaliDateTimePicker>
     </div>
+
+    <pre dir="ltr" style="margin-top: 32px; font-size: 12px">{{ values }}</pre>
   </main>
 </template>

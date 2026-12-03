@@ -1,0 +1,13 @@
+{
+  // Emits the published .d.ts files into dist/ (run by `npm run build`).
+  "extends": "@vue/tsconfig/tsconfig.dom.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "types": []
+  },
+  "include": ["src/**/*.ts", "src/**/*.vue"]
+}

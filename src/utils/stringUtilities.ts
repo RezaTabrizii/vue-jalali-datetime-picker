@@ -1,9 +1,4 @@
-export const truncate = (str: string, maxLength: number): string => {
-  if (!str) return "";
-  if (str.length <= maxLength) return str;
-  return str.slice(0, maxLength) + "…";
-};
-
+/** Keep the first `maxParts` parts of a delimited string, appending `…` if any were dropped. */
 export const truncateSplit = (str: string, delimiter: string, maxParts: number): string => {
   if (!str) return "";
   const parts = str.split(delimiter);

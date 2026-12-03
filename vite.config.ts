@@ -1,29 +1,35 @@
-import { defineConfig } from "vite";
+import { fileURLToPath, URL } from "node:url";
 import vue from "@vitejs/plugin-vue";
-import dts from "vite-plugin-dts";
-// import { libInjectCss } from "vite-plugin-lib-inject-css";
-import path from "path";
+import { defineConfig } from "vite";
 
-export default defineConfig({
-  plugins: [vue(), dts({ insertTypesEntry: true })], //, libInjectCss()
-  build: {
-    lib: {
-      entry: path.resolve(__dirname, "src/index.ts"),
-      name: "JalaliDateTimePicker",
-      fileName: (format) => `jalali-datetime-picker.${format}.js`,
-      formats: ["es", "umd"],
-    },
-    rollupOptions: {
-      external: ["vue", "jalaali-js"],
-      output: {
-        globals: {
-          vue: "Vue",
-          "jalaali-js": "jalaaliJs",
-        },
+/**
+ * Library build, run in two passes (see the `build` script):
+ * - default mode → ES module; `vue` and `jalaali-js` stay external for the consumer's bundler.
+ * - `--mode umd` → UMD for `<script>`/CDN use. jalaali-js (v2+) no longer ships a UMD build,
+ *   so it is bundled in; only `vue` is expected as the global `Vue`.
+ */
+export default defineConfig(({ mode }) => {
+  const umd = mode === "umd";
+
+  return {
+    plugins: [vue()],
+    build: {
+      lib: {
+        entry: fileURLToPath(new URL("./src/index.ts", import.meta.url)),
+        name: "JalaliDateTimePicker",
+        formats: umd ? ["umd"] : ["es"],
+        fileName: (format) => `jalali-datetime-picker.${format}.${format === "umd" ? "cjs" : "js"}`,
+        cssFileName: "index",
       },
+      rollupOptions: {
+        external: umd ? ["vue"] : ["vue", "jalaali-js"],
+        output: { globals: { vue: "Vue" } },
+      },
+      outDir: "dist",
+      // The UMD pass adds to the output of the ES pass.
+      emptyOutDir: !umd,
+      // CSS is identical in both passes; emit it once.
+      cssCodeSplit: false,
     },
-    cssCodeSplit: true,
-    outDir: "dist",
-    emptyOutDir: true,
-  },
+  };
 });

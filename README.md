@@ -4,7 +4,8 @@ A powerful, simple, and customizable **Jalali date and time picker** for Vue.js 
 
 Enhance your Vue.js or Nuxt application with this **Vue Jalali date picker** for a robust and localized date selection experience, perfect for Persian (Farsi) users or applications requiring **Jalali calendar** support.
 
-[![NPM Package](https://img.shields.io/badge/npm-v1.2.0-blue)](https://www.npmjs.com/package/vue-jalali-datetime-picker)
+[![npm](https://img.shields.io/npm/v/vue-jalali-datetime-picker)](https://www.npmjs.com/package/vue-jalali-datetime-picker)
+[![CI](https://github.com/RezaTabrizii/vue-jalali-datetime-picker/actions/workflows/ci.yml/badge.svg)](https://github.com/RezaTabrizii/vue-jalali-datetime-picker/actions/workflows/ci.yml)
 
 ## Features
 
@@ -35,10 +36,16 @@ pnpm add vue-jalali-datetime-picker
 
 ### Using a CDN
 
-For quick testing or development without a build step, include the package via a CDN (e.g., unpkg). Add the following script tag to your HTML:
+For quick testing without a build step, load Vue first, then the UMD build and its stylesheet. The components are exposed on the global `JalaliDateTimePicker`:
 
 ```html
-<script src="https://unpkg.com/vue-jalali-datetime-picker@latest/dist/vue-jalali-datetime-picker.umd.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vue-jalali-datetime-picker/dist/index.css" />
+<script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/vue-jalali-datetime-picker/dist/jalali-datetime-picker.umd.cjs"></script>
+<script>
+  const { JalaliDateTimePicker: DatePicker } = JalaliDateTimePicker;
+  Vue.createApp({ components: { DatePicker }, data: () => ({ date: null }) }).mount("#app");
+</script>
 ```
 
 ## Usage
@@ -88,7 +95,7 @@ Use the **JalaliDateTimePicker** for selecting a single date.
 import { ref } from "vue";
 import { JalaliDateTimePicker } from "vue-jalali-datetime-picker";
 
-const selectedDate = ref<Date | null>(null);
+const selectedDate = ref<string | null>(null);
 </script>
 
 <template>
@@ -105,7 +112,7 @@ Enable time selection by adding the `enable-time` prop.
 import { ref } from "vue";
 import { JalaliDateTimePicker } from "vue-jalali-datetime-picker";
 
-const selectedDateAndTime = ref<Date | null>(null);
+const selectedDateAndTime = ref<string | null>(null);
 </script>
 
 <template>
@@ -122,7 +129,7 @@ Specify the format of the returned value using the `format` prop.
 import { ref } from "vue";
 import { JalaliDateTimePicker } from "vue-jalali-datetime-picker";
 
-const selectedDate = ref<Date | null>(null);
+const selectedDate = ref<string | null>(null);
 </script>
 
 <template>
@@ -143,7 +150,7 @@ Use **JalaliMultipleDatePicker** to select multiple dates.
 import { ref } from "vue";
 import { JalaliMultipleDatePicker } from "vue-jalali-datetime-picker";
 
-const selectedManyDates = ref<Date[]>([]);
+const selectedManyDates = ref<string[]>([]);
 </script>
 
 <template>
@@ -160,7 +167,7 @@ Select a range of dates using the `range` type.
 import { ref } from "vue";
 import { JalaliMultipleDatePicker } from "vue-jalali-datetime-picker";
 
-const selectedPeriodOfDates = ref<Date[]>([]);
+const selectedPeriodOfDates = ref<string[]>([]);
 </script>
 
 <template>
@@ -177,7 +184,7 @@ The `teleportTo` prop allows you to render the calendar modal outside the compon
 import { ref } from "vue";
 import { JalaliDateTimePicker } from "vue-jalali-datetime-picker";
 
-const selectedDate = ref<Date | null>(null);
+const selectedDate = ref<string | null>(null);
 </script>
 
 <template>
@@ -197,6 +204,25 @@ const selectedDate = ref<Date | null>(null);
 - When you need the modal to appear above other overlays or fixed elements
 - When experiencing z-index conflicts in production environments
 
+### Props and Values
+
+The v-model value is always a **Gregorian** string; the input shows it in Jalali.
+
+| Component | v-model | Value |
+| --- | --- | --- |
+| `JalaliDateTimePicker` | `v-model:date` | `string \| null` |
+| `JalaliMultipleDatePicker` | `v-model:dates` | `string[] \| null` |
+
+| Prop | Component | Default | Description |
+| --- | --- | --- | --- |
+| `enable-time` | `JalaliDateTimePicker` | `false` | Adds a time step after the date. |
+| `format` | both | `"datetime"` with `enable-time`, else `"date"` | `"date"` → `YYYY-MM-DD` (local date). `"datetime"` → UTC ISO string, e.g. `2024-03-20T10:30:00.000Z`. |
+| `type` | `JalaliMultipleDatePicker` | `"multiple"` | `"multiple"` toggles individual days; `"range"` picks a start and end and emits every day in between. |
+| `theme` | both | — | Colors and input styling, see below. |
+| `teleport-to` | both | — | CSS selector to render the dialogs into. |
+
+Attributes: `label` renders a `<label>`, `id` sets the input id, `class` goes on the root element, and any other attribute or listener (`placeholder`, `name`, `@focus`, …) goes on the input.
+
 ### Customizing Colors
 
 You can customize the calendar's appearance in two ways:
@@ -210,7 +236,7 @@ Provide HSL values to automatically generate `primaryHover`, `primaryActive`, an
 import { ref } from "vue";
 import { JalaliDateTimePicker } from "vue-jalali-datetime-picker";
 
-const selectedDate2 = ref<Date | null>(null);
+const selectedDate2 = ref<string | null>(null);
 </script>
 
 <template>
@@ -237,7 +263,7 @@ Set specific color values for full control.
 import { ref } from "vue";
 import { JalaliDateTimePicker } from "vue-jalali-datetime-picker";
 
-const selectedDate2 = ref<Date | null>(null);
+const selectedDate2 = ref<string | null>(null);
 </script>
 
 <template>
@@ -263,7 +289,7 @@ Customize the input field using Vue slots for a tailored user experience.
 import { ref } from "vue";
 import { JalaliDateTimePicker } from "vue-jalali-datetime-picker";
 
-const selectedDate3 = ref<Date | null>(null);
+const selectedDate3 = ref<string | null>(null);
 </script>
 
 <template>
@@ -323,6 +349,17 @@ const selectedDate3 = ref<Date | null>(null);
     </template>
   </JalaliDateTimePicker>
 </template>
+```
+
+## Development
+
+```bash
+npm install
+npm run demo        # playground at http://localhost:5173 (demo/App.vue, library loaded from src/)
+npm test            # unit and component tests (Vitest)
+npm run typecheck   # vue-tsc
+npm run build       # dist/: ES + UMD bundles, index.css, type declarations
+npm run verify      # all of the above plus publint; runs automatically before publishing
 ```
 
 ## Feedback and Contributions

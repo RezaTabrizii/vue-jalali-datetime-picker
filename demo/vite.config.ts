@@ -1,13 +1,14 @@
-import { defineConfig } from "vite";
+import { fileURLToPath, URL } from "node:url";
 import vue from "@vitejs/plugin-vue";
-import path from "path";
+import { defineConfig } from "vite";
 
+// Playground: imports the library from source through the `@` alias.
 export default defineConfig({
-  root: __dirname,
+  root: fileURLToPath(new URL(".", import.meta.url)),
   plugins: [vue()],
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "../src"),
+      "@": fileURLToPath(new URL("../src", import.meta.url)),
     },
   },
   server: {

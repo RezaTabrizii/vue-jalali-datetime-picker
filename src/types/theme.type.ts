@@ -10,7 +10,6 @@ export type JalaliDateTimePickerTheme = Partial<{
   textSecondary: string;
   border: string;
   background: string;
-  // surface: string;
   modalOverlay: string;
   inputText: string;
   inputBackground: string;
